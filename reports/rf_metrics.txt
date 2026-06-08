@@ -1,0 +1,44 @@
+
+Random Forest Model -- UK Electricity Price Forecasting
+========================================================
+Parameters:
+  n_estimators     : 200
+  max_depth        : 10
+  min_samples_leaf : 20
+  max_features     : sqrt
+  n_jobs           : -1
+ 
+Train period : 2023-08-01 to 2025-05-31 (15,887 rows)
+Test period  : 2025-06-01 to 2025-12-31 (5,113 rows)
+Features     : 18
+ 
+Train Performance:
+  MAE  : £10.51/MWh
+  RMSE : £20.46/MWh
+ 
+Test Performance:
+  MAE  : £11.71/MWh
+  RMSE : £17.17/MWh
+  MAPE : 54.43%
+ 
+Model Comparison:
+         Model   MAE  RMSE  MAPE
+Naive baseline 20.60 31.31   NaN
+ Random Forest 11.71 17.17 54.43
+ SARIMAX (raw) 17.69 24.20 93.46
+ 
+Improvement over naive baseline:
+  MAE  : 43.1%
+  RMSE : 45.2%
+ 
+Improvement over SARIMAX (raw):
+  MAE  : 33.8%
+  RMSE : 29.0%
+ 
+Top 5 features:
+           feature  importance
+               gas    0.253235
+price_roll_mean_24    0.163715
+      price_lag_24    0.124613
+              load    0.073517
+ wind_speed_humber    0.068947

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UK Electricity Price Forecasting</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@300;400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+:root{
+  --bg:#f7f5f0;--bg2:#eeeae2;--bg3:#e5e1d8;--white:#ffffff;
+  --border:#dbd7ce;--border2:#c8c4ba;
+  --ink:#1a1814;--ink2:#3d3a35;--ink3:#7a7670;--ink4:#b0aba3;
+  --acc:#1e4d7a;--acc2:#1a6b42;--acc3:#5b3d8a;--acc4:#a06b10;
+  --serif:'Playfair Display',Georgia,serif;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Lato',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.7;overflow-x:hidden;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(247,245,240,0.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2.5rem;height:50px;display:flex;align-items:center;justify-content:space-between;}
+.nav-left{display:flex;align-items:center;gap:1.25rem;}
+.nav-brand{font-family:var(--mono);font-size:0.68rem;color:var(--ink3);letter-spacing:0.15em;text-transform:uppercase;}
+.nav-gh{display:inline-flex;align-items:center;gap:0.4rem;font-family:var(--mono);font-size:0.62rem;color:#fff;background:#1e4d7a;padding:0.28rem 0.75rem;border-radius:4px;text-decoration:none;letter-spacing:0.06em;transition:background 0.2s;}
+.nav-gh:hover{background:#163a5c;}
+.nav-gh svg{width:13px;height:13px;fill:#fff;}
+.nav-links{display:flex;gap:2rem;list-style:none;}
+.nav-links a{font-family:var(--mono);font-size:0.65rem;color:var(--ink3);text-decoration:none;letter-spacing:0.1em;text-transform:uppercase;transition:color 0.2s;}
+.nav-links a:hover{color:var(--acc);}
+
+/* COVER */
+.cover{min-height:100vh;padding:5.5rem 3rem 3.5rem;display:flex;flex-direction:column;justify-content:center;gap:2rem;}
+.cover-top{display:grid;grid-template-columns:1fr auto;gap:3rem;align-items:start;}
+.cover-tag{font-family:var(--mono);font-size:0.63rem;color:var(--ink3);letter-spacing:0.22em;text-transform:uppercase;margin-bottom:0.75rem;opacity:0;animation:fadeUp 0.8s ease forwards 0.2s;}
+.cover-title{font-family:var(--serif);font-size:clamp(2.6rem,4.8vw,4.5rem);line-height:1.08;color:var(--ink);opacity:0;animation:fadeUp 0.8s ease forwards 0.4s;}
+.cover-title em{font-style:italic;color:var(--acc);}
+.cover-subtitle{font-family:var(--mono);font-size:0.78rem;color:var(--ink3);margin-top:0.75rem;letter-spacing:0.08em;opacity:0;animation:fadeUp 0.8s ease forwards 0.6s;}
+.cover-subtitle span{color:var(--ink2);}
+
+/* stat boxes */
+.cover-stats{display:flex;flex-direction:column;gap:0.6rem;flex-shrink:0;opacity:0;animation:fadeUp 0.8s ease forwards 0.8s;}
+.sbox{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:0.9rem 1.2rem;min-width:160px;}
+.sbox-val{font-family:var(--serif);font-size:1.55rem;line-height:1;margin-bottom:0.15rem;}
+.sbox-val.g{color:var(--acc2);}
+.sbox-val.b{color:var(--acc);}
+.sbox-label{font-family:var(--mono);font-size:0.57rem;color:var(--ink3);letter-spacing:0.1em;text-transform:uppercase;line-height:1.45;}
+
+.cover-rule{width:100%;height:1px;background:var(--border);opacity:0;animation:fadeUp 0.8s ease forwards 1s;}
+
+/* 3-col bottom */
+.cover-bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:10px;overflow:hidden;opacity:0;animation:fadeUp 0.8s ease forwards 1.1s;}
+.ccol{padding:1.5rem 1.75rem;border-right:1px solid var(--border);background:var(--white);}
+.ccol:last-child{border-right:none;}
+.ccol h4{font-family:var(--serif);font-size:1.05rem;color:var(--ink);margin-bottom:0.75rem;padding-bottom:0.6rem;border-bottom:1px solid var(--border);}
+.ccol p{font-size:0.84rem;color:var(--ink2);line-height:1.7;margin-bottom:0.4rem;}
+.ccol ul{list-style:none;display:flex;flex-direction:column;gap:0.3rem;margin-top:0.3rem;}
+.ccol ul li{font-size:0.82rem;color:var(--ink2);display:flex;gap:0.5rem;align-items:flex-start;line-height:1.55;}
+.ccol ul li::before{content:'—';color:var(--ink4);flex-shrink:0;}
+.mpill{display:inline-flex;align-items:center;gap:0.4rem;font-family:var(--mono);font-size:0.63rem;padding:0.22rem 0.55rem;border-radius:4px;border:1px solid var(--border);margin:0.15rem 0.15rem 0 0;}
+.pn{background:rgba(176,171,163,0.12);color:var(--ink3);}
+.ps{background:rgba(30,77,122,0.07);color:var(--acc);border-color:rgba(30,77,122,0.18);}
+.pr{background:rgba(26,107,66,0.07);color:var(--acc2);border-color:rgba(26,107,66,0.18);}
+.pl{background:rgba(91,61,138,0.07);color:var(--acc3);border-color:rgba(91,61,138,0.18);}
+.pdot{width:5px;height:5px;border-radius:50%;}
+
+/* SECTION */
+.section{max-width:1240px;margin:0 auto;padding:5rem 3rem;}
+.sec-label{font-family:var(--mono);font-size:0.6rem;color:var(--ink4);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:0.4rem;}
+.sec-title{font-family:var(--serif);font-size:clamp(1.5rem,2.5vw,2.2rem);line-height:1.15;margin-bottom:0.6rem;}
+.sec-desc{font-size:0.87rem;color:var(--ink2);max-width:580px;line-height:1.8;margin-bottom:2.5rem;}
+.divider{width:100%;height:1px;background:var(--border);}
+
+/* RESULTS */
+.res-layout{display:grid;grid-template-columns:1fr 320px;gap:2rem;align-items:start;}
+
+.chart-card{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:1.25rem;}
+.chart-head{padding:0.9rem 1.4rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.6rem;}
+.chart-head h3{font-family:var(--serif);font-size:0.98rem;}
+.toggles{display:flex;gap:0.35rem;flex-wrap:wrap;}
+.tog{font-family:var(--mono);font-size:0.58rem;letter-spacing:0.07em;text-transform:uppercase;padding:0.28rem 0.65rem;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--ink3);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:0.3rem;}
+.tog .td{width:5px;height:5px;border-radius:50%;}
+.tog.on-a{background:var(--ink);color:#fff;border-color:var(--ink);}
+.tog.on-s{background:var(--acc);color:#fff;border-color:var(--acc);}
+.tog.on-r{background:var(--acc2);color:#fff;border-color:var(--acc2);}
+.tog.on-l{background:var(--acc3);color:#fff;border-color:var(--acc3);}
+.chart-body{padding:1.1rem;}
+canvas{max-height:270px;}
+
+.feat-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.feat-card{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.feat-head{padding:0.65rem 1rem;border-bottom:1px solid var(--border);}
+.feat-head h4{font-family:var(--mono);font-size:0.63rem;color:var(--ink2);letter-spacing:0.05em;}
+.feat-img{width:100%;display:block;background:var(--bg);}
+
+/* insights */
+.insights-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:1.4rem;position:sticky;top:4rem;}
+.insights-card h3{font-family:var(--serif);font-size:1.05rem;margin-bottom:1.1rem;padding-bottom:0.65rem;border-bottom:1px solid var(--border);}
+.insight{margin-bottom:1.1rem;padding-bottom:1.1rem;border-bottom:1px solid var(--border);}
+.insight:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.insight-num{font-family:var(--mono);font-size:0.56rem;color:var(--ink4);letter-spacing:0.15em;margin-bottom:0.25rem;}
+.insight h4{font-size:0.8rem;font-weight:700;margin-bottom:0.25rem;}
+.insight p{font-size:0.76rem;color:var(--ink2);line-height:1.6;}
+
+/* APPROACH */
+.pipe{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:3rem;}
+.pstep{flex:1;padding:1.4rem 1.2rem;border-right:1px solid var(--border);background:var(--white);transition:background 0.2s;}
+.pstep:hover{background:var(--bg2);}
+.pstep:last-child{border-right:none;}
+.pn2{font-family:var(--mono);font-size:0.57rem;color:var(--ink4);letter-spacing:0.15em;margin-bottom:0.45rem;}
+.pstep h4{font-family:var(--serif);font-size:0.92rem;margin-bottom:0.55rem;}
+.pstep ul{list-style:none;display:flex;flex-direction:column;gap:0.22rem;}
+.pstep ul li{font-family:var(--mono);font-size:0.63rem;color:var(--ink3);padding-left:0.55rem;position:relative;line-height:1.5;}
+.pstep ul li::before{content:'·';position:absolute;left:0;color:var(--ink4);}
+
+/* EDA switch */
+.eda-switch{display:flex;gap:0;border:1px solid var(--border2);border-radius:6px;overflow:hidden;margin-bottom:1.4rem;width:fit-content;}
+.eda-btn{font-family:var(--mono);font-size:0.63rem;letter-spacing:0.07em;text-transform:uppercase;padding:0.38rem 1.05rem;border:none;border-right:1px solid var(--border2);background:var(--white);color:var(--ink3);cursor:pointer;transition:all 0.2s;}
+.eda-btn:last-child{border-right:none;}
+.eda-btn.active{background:var(--ink);color:#fff;}
+
+.eda-panel{display:none;}
+.eda-panel.active{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;align-items:start;}
+.eda-text h4{font-family:var(--serif);font-size:1rem;margin-bottom:0.7rem;}
+.eda-text p{font-size:0.82rem;color:var(--ink2);line-height:1.75;margin-bottom:0.65rem;}
+.finding{display:flex;gap:0.55rem;margin-bottom:0.45rem;padding:0.45rem 0.7rem;background:var(--bg2);border-radius:5px;border-left:2px solid var(--acc);}
+.finding p{font-size:0.76rem;margin-bottom:0;color:var(--ink2);}
+.eda-fig{background:var(--bg);border:1px solid var(--border);border-radius:8px;overflow:hidden;cursor:pointer;transition:box-shadow 0.2s;}
+.eda-fig:hover{box-shadow:0 4px 18px rgba(0,0,0,0.08);}
+.eda-fig img{width:100%;display:block;background:var(--bg);}
+.eda-fig-label{padding:0.45rem 0.7rem;border-top:1px solid var(--border);}
+.eda-fig-label span{font-family:var(--mono);font-size:0.58rem;color:var(--ink3);}
+
+/* PERFORMANCE TABLE */
+.perf-table{width:100%;border-collapse:collapse;background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:2rem;font-size:0.82rem;}
+.perf-table th{font-family:var(--mono);font-size:0.58rem;letter-spacing:0.11em;text-transform:uppercase;color:var(--ink3);padding:0.75rem 1.2rem;text-align:left;background:var(--bg2);border-bottom:1px solid var(--border);}
+.perf-table td{padding:0.85rem 1.2rem;border-bottom:1px solid var(--border);font-family:var(--mono);color:var(--ink2);}
+.perf-table tr:last-child td{border-bottom:none;}
+.perf-table tr:hover td{background:var(--bg2);}
+.mc{display:flex;align-items:center;gap:0.45rem;font-family:var(--sans);font-size:0.84rem;font-weight:400;color:var(--ink);}
+.mdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dn{background:var(--ink4);}.ds{background:var(--acc);}.dr{background:var(--acc2);}.dl{background:var(--acc3);}
+.best{color:var(--acc2);font-weight:500;}
+.impr{color:var(--acc2);}
+.worse{color:#b83232;}
+
+/* DIAG */
+.diag-switch{display:flex;gap:0;border:1px solid var(--border2);border-radius:6px;overflow:hidden;margin-bottom:1.25rem;width:fit-content;}
+.ds-btn{font-family:var(--mono);font-size:0.63rem;letter-spacing:0.07em;text-transform:uppercase;padding:0.38rem 1.05rem;border:none;border-right:1px solid var(--border2);background:var(--white);color:var(--ink3);cursor:pointer;transition:all 0.2s;}
+.ds-btn:last-child{border-right:none;}
+.ds-btn.active{background:var(--ink);color:#fff;}
+
+.diag-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.diag-card{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.diag-head{padding:0.65rem 1rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.45rem;}
+.diag-head .mdot{flex-shrink:0;}
+.diag-head h4{font-family:var(--mono);font-size:0.65rem;color:var(--ink2);letter-spacing:0.05em;}
+.diag-img{width:100%;display:block;background:var(--bg);}
+
+/* LIGHTBOX */
+.lb{display:none;position:fixed;inset:0;background:rgba(26,24,20,0.93);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(8px);}
+.lb.on{display:flex;}
+.lb img{max-width:90vw;max-height:88vh;border-radius:6px;}
+.lb-x{position:absolute;top:1.5rem;right:2rem;font-family:var(--mono);font-size:0.66rem;color:rgba(255,255,255,0.5);cursor:pointer;letter-spacing:0.12em;text-transform:uppercase;}
+.lb-x:hover{color:#fff;}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:1.8rem 3rem;display:flex;align-items:center;justify-content:space-between;max-width:1240px;margin:0 auto;}
+footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spacing:0.07em;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+.fi{opacity:0;transform:translateY(18px);transition:opacity 0.6s ease,transform 0.6s ease;}
+.fi.vis{opacity:1;transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-left">
+    <div class="nav-brand">UK Electricity · Price Forecasting</div>
+    <a class="nav-gh" href="https://github.com/chitpham" target="_blank">
+      <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#cover">Cover</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#approach">Approach</a></li>
+    <li><a href="#performance">Performance</a></li>
+  </ul>
+</nav>
+
+<!-- ══ COVER ══ -->
+<div class="cover" id="cover">
+  <div class="cover-top">
+    <div>
+      <div class="cover-tag">Energy Markets &nbsp;·&nbsp; Forecasting Models</div>
+      <h1 class="cover-title">UK Electricity<br><em>Price Forecasting</em></h1>
+      <div class="cover-subtitle">
+        <span>SARIMAX</span> &nbsp;·&nbsp;
+        <span>Random Forest</span> &nbsp;·&nbsp;
+        <span>LightGBM</span>
+      </div>
+    </div>
+    <div class="cover-stats">
+      <div class="sbox">
+        <div class="sbox-val">~21k</div>
+        <div class="sbox-label">Hourly observations<br>Aug 2023 – Dec 2025</div>
+      </div>
+      <div class="sbox">
+        <div class="sbox-val g">£11.18</div>
+        <div class="sbox-label">Best MAE /MWh<br>LightGBM</div>
+      </div>
+      <div class="sbox">
+        <div class="sbox-val b">45.7%</div>
+        <div class="sbox-label">MAE improvement<br>vs naive baseline</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cover-rule"></div>
+
+  <div class="cover-bottom">
+    <div class="ccol">
+      <h4>Objective</h4>
+      <p>Forecast hourly GB day-ahead electricity price using market &amp; weather data.</p>
+      <ul>
+        <li>Identify key market price drivers</li>
+        <li>Benchmark classical vs machine learning approaches</li>
+      </ul>
+    </div>
+    <div class="ccol">
+      <h4>Dataset</h4>
+      <ul>
+        <li>Aug 2023 – Dec 2025 · Train: Aug 2023–May 2025 · Test: Jun–Dec 2025</li>
+        <li>Price, load, wind, solar, gas — Elexon BMRS API</li>
+        <li>Temperature (London), wind speed (Humberside, Edinburgh) — Open-Meteo ERA5</li>
+        <li>18 engineered features incl. lag &amp; rolling statistics</li>
+      </ul>
+    </div>
+    <div class="ccol">
+      <h4>Models</h4>
+      <div style="display:flex;flex-wrap:wrap;margin-bottom:0.65rem;">
+        <span class="mpill pn"><span class="pdot" style="background:var(--ink4)"></span>Naive</span>
+        <span class="mpill ps"><span class="pdot" style="background:var(--acc)"></span>SARIMAX</span>
+        <span class="mpill pr"><span class="pdot" style="background:var(--acc2)"></span>Random Forest</span>
+        <span class="mpill pl"><span class="pdot" style="background:var(--acc3)"></span>LightGBM</span>
+      </div>
+      <ul>
+        <li>Naive: same-hour-yesterday benchmark</li>
+        <li>SARIMAX(2,0,0)(1,1,1,24) — ACF/PACF selected</li>
+        <li>Random Forest — 200 trees, 18 features</li>
+        <li>LightGBM — 500 trees, leaf-wise growth</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ══ RESULTS ══ -->
+<section class="section" id="results">
+  <div class="sec-label fi">02 · Results Summary</div>
+  <h2 class="sec-title fi">Forecast Performance</h2>
+
+  <div class="res-layout">
+    <div>
+      <!-- Forecast chart -->
+      <div class="chart-card fi">
+        <div class="chart-head">
+          <h3>Forecast vs Actual — First 2 Weeks of Test Period</h3>
+          <div class="toggles">
+            <button class="tog on-a" id="tog-a" onclick="toggleLine('actual')">
+              <span class="td" style="background:var(--ink)"></span>Actual
+            </button>
+            <button class="tog on-s" id="tog-s" onclick="toggleLine('sarimax')">
+              <span class="td" style="background:var(--acc)"></span>SARIMAX
+            </button>
+            <button class="tog on-r" id="tog-r" onclick="toggleLine('rf')">
+              <span class="td" style="background:var(--acc2)"></span>RF
+            </button>
+            <button class="tog on-l" id="tog-l" onclick="toggleLine('lgbm')">
+              <span class="td" style="background:var(--acc3)"></span>LightGBM
+            </button>
+          </div>
+        </div>
+        <div class="chart-body">
+          <div id="fc-loading" style="text-align:center;padding:2rem;font-family:var(--mono);font-size:0.72rem;color:var(--ink4);">Loading forecast data...</div>
+          <canvas id="fcChart" style="display:none"></canvas>
+        </div>
+      </div>
+
+      <!-- Feature importance -->
+      <div class="feat-row fi">
+        <div class="feat-card">
+          <div class="feat-head"><h4>Random Forest — Feature Importance</h4></div>
+          <img class="feat-img" src="reports/figures/13_rf_feature_importance.png" alt="RF Feature Importance" style="cursor:pointer;" onclick="lb('reports/figures/13_rf_feature_importance.png')">
+        </div>
+        <div class="feat-card">
+          <div class="feat-head"><h4>LightGBM — Feature Importance</h4></div>
+          <img class="feat-img" src="reports/figures/18_lgbm_feature_importance.png" alt="LightGBM Feature Importance" style="cursor:pointer;" onclick="lb('reports/figures/18_lgbm_feature_importance.png')">
+        </div>
+      </div>
+    </div>
+
+    <!-- insights -->
+    <div class="insights-card fi">
+      <h3>Key Insights</h3>
+      <div class="insight">
+        <div class="insight-num">01 /</div>
+        <h4>Gas as Marginal Price Setter</h4>
+        <p>Gas generation shows the strongest correlation with price as in GB's merit order, gas plants are the marginal unit in most hours. Note: incorporating actual gas spot prices (NBP) could further improve model accuracy.</p>
+      </div>
+      <div class="insight">
+        <div class="insight-num">02 /</div>
+        <h4>Wind Speed Signals Price Ahead of Output</h4>
+        <p>Humberside wind speed correlates more strongly with price than actual wind production, suggesting offshore wind conditions are efficiently priced into the market before generation materialises.</p>
+      </div>
+      <div class="insight">
+        <div class="insight-num">03 /</div>
+        <h4>LightGBM Leads, Marginally over RF</h4>
+        <p>LightGBM achieves MAE £11.18 vs RF £11.71 — a modest 4.5% improvement. Both substantially outperform SARIMAX, suggesting non-linear feature interactions dominate price formation. RF and LightGBM also shorten training time considerably relative to SARIMAX.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ APPROACH ══ -->
+<section class="section" id="approach">
+  <div class="sec-label fi">03 · Approach</div>
+  <h2 class="sec-title fi">Methodology</h2>
+
+  <!-- 3.1 Pipeline -->
+  <div class="sec-label fi" style="margin-bottom:0.7rem;">3.1 &nbsp; Pipeline</div>
+  <div class="pipe fi">
+    <div class="pstep">
+      <div class="pn2">01 /</div>
+      <h4>Collection &amp; Processing</h4>
+      <ul>
+        <li>Elexon BMRS API</li>
+        <li>Open-Meteo ERA5</li>
+        <li>Deduplication &amp; DST</li>
+        <li>30min → hourly merge</li>
+      </ul>
+    </div>
+    <div class="pstep">
+      <div class="pn2">02 /</div>
+      <h4>EDA &amp; Feature Engineering</h4>
+      <ul>
+        <li>EDA (see notebook.ipynb)</li>
+        <li>Calendar features</li>
+        <li>Market &amp; weather features</li>
+        <li>Lag &amp; rolling statistics</li>
+      </ul>
+    </div>
+    <div class="pstep">
+      <div class="pn2">03 /</div>
+      <h4>Modelling</h4>
+      <ul>
+        <li>Walk-forward train/test split</li>
+        <li>Hyperparameter selection</li>
+        <li>SARIMAX, RF, LightGBM fit</li>
+      </ul>
+    </div>
+    <div class="pstep">
+      <div class="pn2">04 /</div>
+      <h4>Evaluation</h4>
+      <ul>
+        <li>MAE / RMSE / MAPE</li>
+        <li>Residual diagnostics</li>
+        <li>Feature importance</li>
+        <li>Model comparison</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3.2 EDA -->
+  <div class="sec-label fi" style="margin-bottom:0.7rem;">3.2 &nbsp; EDA &amp; Findings</div>
+  <div class="eda-switch fi">
+    <button class="eda-btn active" onclick="showEda('seasonal',event)">Seasonal Patterns</button>
+    <button class="eda-btn" onclick="showEda('corr',event)">Feature Correlations</button>
+    <button class="eda-btn" onclick="showEda('acf',event)">ACF &amp; PACF</button>
+  </div>
+
+  <!-- Seasonal -->
+  <div class="eda-panel active" id="eda-seasonal" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:1.5rem;">
+    <div class="eda-text fi" style="grid-column:span 2;">
+      <h4>Intraday &amp; Seasonal Patterns</h4>
+      <p>Clear cyclical structure across multiple time scales, directly informing calendar feature selection.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-top:0.5rem;">
+        <div class="finding"><p><strong>Intraday:</strong> Dual peaks at 08:00 and 18:00–19:00. Solar midday suppression trough. → <code>hour</code> feature critical.</p></div>
+        <div class="finding"><p><strong>Weekly:</strong> ±£9/MWh weekday premium vs weekend, stable across 2.4yr. → <code>day_of_week</code>, <code>is_weekend</code>.</p></div>
+        <div class="finding"><p><strong>Seasonal:</strong> Winter highest, summer lowest. → <code>month</code>, <code>season</code>.</p></div>
+      </div>
+    </div>
+    <div class="eda-fig" onclick="lb('reports/figures/01d_price_seasonality_hour_month.png')">
+      <img src="reports/figures/01d_price_seasonality_hour_month.png" alt="Hour & Month" style="width:100%;background:var(--bg);">
+      <div class="eda-fig-label"><span>Median price by hour &amp; month ↗</span></div>
+    </div>
+    <div class="eda-fig" onclick="lb('reports/figures/01f_seasonal_decomposition.png')">
+      <img src="reports/figures/01f_seasonal_decomposition.png" alt="Decomposition" style="width:100%;background:var(--bg);">
+      <div class="eda-fig-label"><span>Weekly seasonal decomposition ↗</span></div>
+    </div>
+  </div>
+
+  <!-- Correlation -->
+  <div class="eda-panel" id="eda-corr">
+    <div class="eda-text fi">
+      <h4>Feature Correlations</h4>
+      <p>Pairwise correlations reveal key price drivers and multicollinearity to address before modelling.</p>
+      <div class="finding"><p><strong>Gas (r=0.57):</strong> Strongest positive driver — marginal price setter in GB merit order.</p></div>
+      <div class="finding"><p><strong>Wind speed Humberside (r=−0.42):</strong> Offshore conditions signal price ahead of actual output.</p></div>
+      <div class="finding"><p><strong>Solar ≈ Solar radiation (r=0.93):</strong> Near-perfect collinearity → drop radiation, keep generation.</p></div>
+    </div>
+    <div class="eda-fig" style="grid-column:span 2;" onclick="lb('reports/figures/02b_correlation_matrix.png')">
+      <img src="reports/figures/02b_correlation_matrix.png" alt="Correlation Matrix">
+      <div class="eda-fig-label"><span>Feature correlation matrix ↗</span></div>
+    </div>
+  </div>
+
+  <!-- ACF PACF -->
+  <div class="eda-panel" id="eda-acf">
+    <div class="eda-text fi">
+      <h4>ACF &amp; PACF Analysis</h4>
+      <p>Autocorrelation structure drives SARIMAX parameter selection. ADF test confirmed stationarity.</p>
+      <div class="finding"><p><strong>ADF p=0.000:</strong> Stationary → d=0.</p></div>
+      <div class="finding"><p><strong>ACF slow decay:</strong> AR process → q=0. Spikes at lag 24,48,72 → s=24, Q=1.</p></div>
+      <div class="finding"><p><strong>PACF cuts off lag 2:</strong> → p=2. Spike at lag 24 → P=1.</p></div>
+      <div class="finding"><p><strong>Result: SARIMAX(2,0,0)(1,1,1,24)</strong></p></div>
+    </div>
+    <div class="eda-fig" style="grid-column:span 2;" onclick="lb('reports/figures/04_ACF_and_PACF.png')">
+      <img src="reports/figures/04_ACF_and_PACF.png" alt="ACF PACF">
+      <div class="eda-fig-label"><span>ACF &amp; PACF — SARIMAX parameter selection ↗</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ══ PERFORMANCE ══ -->
+<section class="section" id="performance">
+  <div class="sec-label fi">3.3 · Model Performance</div>
+  <h2 class="sec-title fi">Evaluation Results</h2>
+  <p class="sec-desc fi">Test period: June – December 2025. All metrics on original £/MWh scale.</p>
+
+  <table class="perf-table fi">
+    <thead>
+      <tr>
+        <th>Model</th><th>MAE (£/MWh)</th><th>RMSE (£/MWh)</th><th>MAPE (%)</th><th>MAE vs Naive</th><th>RMSE vs Naive</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><div class="mc"><div class="mdot dn"></div>Naive Baseline</div></td>
+        <td>20.60</td><td>31.31</td><td>—</td><td>—</td><td>—</td>
+      </tr>
+      <tr>
+        <td><div class="mc"><div class="mdot ds"></div>SARIMAX (2,0,0)(1,1,1,24)</div></td>
+        <td>17.69</td><td>24.20</td><td>93.46</td>
+        <td class="impr">↓ 14.1%</td><td class="impr">↓ 22.7%</td>
+      </tr>
+      <tr>
+        <td><div class="mc"><div class="mdot dr"></div>Random Forest</div></td>
+        <td>11.71</td><td>17.17</td><td>54.43</td>
+        <td class="impr">↓ 43.1%</td><td class="impr">↓ 45.2%</td>
+      </tr>
+      <tr>
+        <td><div class="mc"><div class="mdot dl"></div>LightGBM</div></td>
+        <td class="best">11.18</td><td class="best">16.31</td><td class="best">44.59</td>
+        <td class="impr">↓ 45.7%</td><td class="impr">↓ 47.9%</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- Diagnostic switch -->
+  <div class="diag-switch fi">
+    <button class="ds-btn active" onclick="showDiag('res',event)">Residuals Over Time</button>
+    <button class="ds-btn" onclick="showDiag('scatter',event)">Actual vs Predicted</button>
+  </div>
+
+  <!-- Residuals over time -->
+  <div id="diag-res" class="diag-grid fi">
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot ds"></div><h4>SARIMAX</h4></div>
+      <img class="diag-img" src="reports/figures/06_sarimax_residuals_time.png" alt="SARIMAX residuals">
+    </div>
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot dr"></div><h4>Random Forest</h4></div>
+      <img class="diag-img" src="reports/figures/10_rf_residuals_time.png" alt="RF residuals">
+    </div>
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot dl"></div><h4>LightGBM</h4></div>
+      <img class="diag-img" src="reports/figures/15_lgbm_residuals_time.png" alt="LightGBM residuals">
+    </div>
+  </div>
+
+  <!-- Actual vs predicted -->
+  <div id="diag-scatter" class="diag-grid fi" style="display:none;">
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot ds"></div><h4>SARIMAX</h4></div>
+      <img class="diag-img" src="reports/figures/08_sarimax_scatter.png" alt="SARIMAX scatter">
+    </div>
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot dr"></div><h4>Random Forest</h4></div>
+      <img class="diag-img" src="reports/figures/12_rf_scatter.png" alt="RF scatter">
+    </div>
+    <div class="diag-card">
+      <div class="diag-head"><div class="mdot dl"></div><h4>LightGBM</h4></div>
+      <img class="diag-img" src="reports/figures/17_lgbm_scatter.png" alt="LightGBM scatter">
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<footer>
+  <p>UK Electricity Price Forecasting &nbsp;·&nbsp; SARIMAX · Random Forest · LightGBM</p>
+  <p>Data: Elexon BMRS &amp; Open-Meteo ERA5 &nbsp;·&nbsp; Test: Jun–Dec 2025</p>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lb" id="lb" onclick="lbClose()">
+  <div class="lb-x">Close ✕</div>
+  <img id="lb-img" src="" alt="">
+</div>
+
+<script>
+// FORECAST CHART
+let fcChart=null,allData=null;
+let vis={actual:true,sarimax:true,rf:true,lgbm:true};
+
+function loadCSV(path){
+  return new Promise((res,rej)=>{
+    Papa.parse(path,{download:true,header:true,dynamicTyping:true,
+      complete:r=>res(r.data.filter(d=>d.datetime)),error:rej});
+  });
+}
+
+async function initForecast(){
+  // Note: must be served via HTTP (not file://) for CSV fetch to work
+  // Run: python -m http.server 8000 then open http://localhost:8000
+  const paths=[
+    'reports/predictions_dashboard.csv',
+    './reports/predictions_dashboard.csv',
+    'predictions_dashboard.csv',
+  ];
+  let data=null;
+  for(const p of paths){
+    try{ data=await loadCSV(p); if(data&&data.length>0) break; }catch(e){}
+  }
+  try{
+    if(!data||data.length===0) throw new Error('No data');
+    allData=data;
+    const labels=data.map(d=>{
+      const dt=new Date(d.datetime);
+      return (dt.getMonth()+1)+'/'+dt.getDate()+' '+dt.getHours()+':00';
+    });
+    const actual =data.map(d=>+d.actual);
+    const sarimax=data.map(d=>d.sarimax!=null&&d.sarimax!==''?+d.sarimax:null);
+    const rf     =data.map(d=>d.rf!=null&&d.rf!==''?+d.rf:null);
+    const lgbm   =data.map(d=>d.lgbm!=null&&d.lgbm!==''?+d.lgbm:null);
+
+    document.getElementById('fc-loading').style.display='none';
+    const canvas=document.getElementById('fcChart');
+    canvas.style.display='block';
+
+    fcChart=new Chart(canvas,{
+      type:'line',
+      data:{
+        labels,
+        datasets:[
+          {label:'Actual',      data:actual, borderColor:'#1a1814',borderWidth:1.2,pointRadius:0,tension:0,backgroundColor:'transparent'},
+          {label:'SARIMAX',     data:sarimax,borderColor:'#1e4d7a',borderWidth:0.9,pointRadius:0,tension:0,borderDash:[5,3],spanGaps:false,backgroundColor:'transparent'},
+          {label:'Random Forest',data:rf,    borderColor:'#1a6b42',borderWidth:0.9,pointRadius:0,tension:0,borderDash:[3,3],spanGaps:false,backgroundColor:'transparent'},
+          {label:'LightGBM',    data:lgbm,   borderColor:'#5b3d8a',borderWidth:0.9,pointRadius:0,tension:0,borderDash:[2,2],spanGaps:false,backgroundColor:'transparent'},
+        ]
+      },
+      options:{
+        responsive:true,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{display:false},
+          tooltip:{
+            backgroundColor:'#1a1814',titleColor:'#b0aba3',bodyColor:'#f7f5f0',
+            titleFont:{family:'IBM Plex Mono',size:10},bodyFont:{family:'IBM Plex Mono',size:11},
+            padding:10,
+            callbacks:{label:c=>`${c.dataset.label}: £${c.parsed.y?.toFixed(2)}/MWh`}
+          }
+        },
+        scales:{
+          x:{grid:{color:'#dbd7ce'},ticks:{font:{family:'IBM Plex Mono',size:9},color:'#7a7670',maxTicksLimit:14}},
+          y:{grid:{color:'#dbd7ce'},ticks:{font:{family:'IBM Plex Mono',size:9},color:'#7a7670',callback:v=>'£'+v}}
+        }
+      }
+    });
+  }catch(e){
+    document.getElementById('fc-loading').textContent='Place predictions_dashboard.csv in reports/ folder.';
+    console.error(e);
+  }
+}
+
+function toggleLine(name){
+  if(!fcChart)return;
+  vis[name]=!vis[name];
+  const idx={actual:0,sarimax:1,rf:2,lgbm:3}[name];
+  fcChart.data.datasets[idx].hidden=!vis[name];
+  fcChart.update();
+  const clsMap={actual:'on-a',sarimax:'on-s',rf:'on-r',lgbm:'on-l'};
+  const idMap={actual:'tog-a',sarimax:'tog-s',rf:'tog-r',lgbm:'tog-l'};
+  document.getElementById(idMap[name]).classList.toggle(clsMap[name],vis[name]);
+}
+
+// EDA switch
+function showEda(id,e){
+  document.querySelectorAll('.eda-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.eda-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('eda-'+id).classList.add('active');
+  e.target.classList.add('active');
+}
+
+// Diagnostic switch
+function showDiag(id,e){
+  document.querySelectorAll('.ds-btn').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById('diag-res').style.display    = id==='res'     ? 'grid':'none';
+  document.getElementById('diag-scatter').style.display= id==='scatter' ? 'grid':'none';
+}
+
+// Lightbox
+function lb(src){document.getElementById('lb-img').src=src;document.getElementById('lb').classList.add('on');document.body.style.overflow='hidden';}
+function lbClose(){document.getElementById('lb').classList.remove('on');document.body.style.overflow='';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lbClose();});
+
+// Scroll anim
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach((e,i)=>{if(e.isIntersecting)setTimeout(()=>e.target.classList.add('vis'),i*55);});
+},{threshold:0.07,rootMargin:'0px 0px -25px 0px'});
+document.querySelectorAll('.fi').forEach(el=>obs.observe(el));
+
+initForecast();
+</script>
+</body>
+</html>

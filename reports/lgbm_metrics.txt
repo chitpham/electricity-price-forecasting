@@ -1,0 +1,50 @@
+
+LightGBM Model -- UK Electricity Price Forecasting
+===================================================
+Parameters:
+  n_estimators      : 500
+  learning_rate     : 0.05
+  num_leaves        : 31 (LightGBM default)
+  max_depth         : -1 (unlimited)
+  min_child_samples : 20
+  subsample         : 0.8
+  colsample_bytree  : 0.8
+  reg_alpha         : 0.0
+  reg_lambda        : 0.0
+  best_iteration    : 143
+
+Train period : 2023-08-08 to 2025-05-31 (15,887 rows)
+Test period  : 2025-06-01 to 2025-12-31 (5,113 rows)
+Features     : 18
+
+Train Performance:
+  MAE  : £9.15/MWh
+  RMSE : £13.81/MWh
+
+Test Performance:
+  MAE  : £11.18/MWh
+  RMSE : £16.31/MWh
+  MAPE : 44.59%
+
+Model Comparison:
+         Model   MAE  RMSE  MAPE
+Naive baseline 20.60 31.31   NaN
+ SARIMAX (raw) 17.69 24.20 93.46
+ Random Forest 11.71 17.17 54.43
+      LightGBM 11.18 16.31 44.59
+
+Improvement over naive baseline:
+  MAE  : 45.7%
+  RMSE : 47.9%
+
+Improvement over Random Forest:
+  MAE  : 4.6%
+  RMSE : 5.0%
+
+Top 5 features:
+            feature  importance
+  price_roll_std_24         535
+ price_roll_mean_24         445
+               load         418
+                gas         409
+price_roll_mean_168         282

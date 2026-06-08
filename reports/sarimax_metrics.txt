@@ -1,0 +1,16 @@
+
+SARIMAX Model -- UK Electricity Price Forecasting
+==================================================
+Order          : SARIMAX(2, 0, 0)(1, 1, 1, 24)
+Train period   : 2023-08-08 to 2025-05-31 (15,910 rows)
+Test period    : 2025-06-01 to 2025-12-31 (5,136 rows)
+Log offset     : 100.19
+ 
+Model Comparison (evaluated on original price scale):
+         Model   MAE  RMSE  MAPE
+Naive baseline 20.54 31.25   NaN
+ SARIMAX (raw) 17.69 24.20 93.46
+ 
+Improvement of best model over naive baseline:
+  MAE  improvement : -81.3%
+  RMSE improvement : -74.2%
