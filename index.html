@@ -124,6 +124,7 @@ canvas{max-height:270px;}
 
 .eda-panel{display:none;}
 .eda-panel.active{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;align-items:start;}
+#eda-seasonal.active{grid-template-columns:1fr 1fr;grid-template-rows:auto auto;}
 .eda-text h4{font-family:var(--serif);font-size:1rem;margin-bottom:0.7rem;}
 .eda-text p{font-size:0.82rem;color:var(--ink2);line-height:1.75;margin-bottom:0.65rem;}
 .finding{display:flex;gap:0.55rem;margin-bottom:0.45rem;padding:0.45rem 0.7rem;background:var(--bg2);border-radius:5px;border-left:2px solid var(--acc);}
@@ -237,9 +238,9 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
     <div class="ccol">
       <h4>Dataset</h4>
       <ul>
-        <li>Aug 2023 – Dec 2025 · Train: Aug 2023–May 2025 · Test: Jun–Dec 2025</li>
-        <li>Price, load, wind, solar, gas — Elexon BMRS API</li>
-        <li>Temperature (London), wind speed (Humberside, Edinburgh) — Open-Meteo ERA5</li>
+        <li>Aug 2023 – Dec 2025 (Train: Aug 2023–May 2025 | Test: Jun–Dec 2025) </li>
+        <li>Price, load, wind, solar, gas (Elexon BMRS API) </li>
+        <li>Temperature (London), wind speed (Humberside, Edinburgh) (Open-Meteo ERA5)</li>
         <li>18 engineered features incl. lag &amp; rolling statistics</li>
       </ul>
     </div>
@@ -273,7 +274,7 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <!-- Forecast chart -->
       <div class="chart-card fi">
         <div class="chart-head">
-          <h3>Forecast vs Actual — First 2 Weeks of Test Period</h3>
+          <h3>Forecast vs Actual - First 2 Weeks of Test Period</h3>
           <div class="toggles">
             <button class="tog on-a" id="tog-a" onclick="toggleLine('actual')">
               <span class="td" style="background:var(--ink)"></span>Actual
@@ -298,11 +299,11 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <!-- Feature importance -->
       <div class="feat-row fi">
         <div class="feat-card">
-          <div class="feat-head"><h4>Random Forest — Feature Importance</h4></div>
+          <div class="feat-head"><h4>Random Forest - Feature Importance</h4></div>
           <img class="feat-img" src="reports/figures/13_rf_feature_importance.png" alt="RF Feature Importance" style="cursor:pointer;" onclick="lb('reports/figures/13_rf_feature_importance.png')">
         </div>
         <div class="feat-card">
-          <div class="feat-head"><h4>LightGBM — Feature Importance</h4></div>
+          <div class="feat-head"><h4>LightGBM - Feature Importance</h4></div>
           <img class="feat-img" src="reports/figures/18_lgbm_feature_importance.png" alt="LightGBM Feature Importance" style="cursor:pointer;" onclick="lb('reports/figures/18_lgbm_feature_importance.png')">
         </div>
       </div>
@@ -314,7 +315,8 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <div class="insight">
         <div class="insight-num">01 /</div>
         <h4>Gas as Marginal Price Setter</h4>
-        <p>Gas generation shows the strongest correlation with price as in GB's merit order, gas plants are the marginal unit in most hours. Note: incorporating actual gas spot prices (NBP) could further improve model accuracy.</p>
+        <p>- Gas generation shows the strongest correlation with price as in GB's merit order, gas plants are the marginal unit in most hours. </p>
+	<p>- Note: incorporating actual gas spot prices (NBP) could further improve model accuracy.</p>
       </div>
       <div class="insight">
         <div class="insight-num">02 /</div>
@@ -324,7 +326,8 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <div class="insight">
         <div class="insight-num">03 /</div>
         <h4>LightGBM Leads, Marginally over RF</h4>
-        <p>LightGBM achieves MAE £11.18 vs RF £11.71 — a modest 4.5% improvement. Both substantially outperform SARIMAX, suggesting non-linear feature interactions dominate price formation. RF and LightGBM also shorten training time considerably relative to SARIMAX.</p>
+        <p>- LightGBM achieves MAE £11.18 vs RF £11.71. Both substantially outperform SARIMAX, suggesting non-linear feature interactions dominate price formation.</p>
+	<p>- RF and LightGBM also shorten training time considerably relative to SARIMAX.</p>
       </div>
     </div>
   </div>
@@ -335,7 +338,7 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
 <!-- ══ APPROACH ══ -->
 <section class="section" id="approach">
   <div class="sec-label fi">03 · Approach</div>
-  <h2 class="sec-title fi">Methodology</h2>
+  <h2 class="sec-title fi">Approach</h2>
 
   <!-- 3.1 Pipeline -->
   <div class="sec-label fi" style="margin-bottom:0.7rem;">3.1 &nbsp; Pipeline</div>
@@ -346,8 +349,7 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <ul>
         <li>Elexon BMRS API</li>
         <li>Open-Meteo ERA5</li>
-        <li>Deduplication &amp; DST</li>
-        <li>30min → hourly merge</li>
+        <li>Deduplication &amp; resampling</li>
       </ul>
     </div>
     <div class="pstep">
@@ -364,7 +366,7 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
       <div class="pn2">03 /</div>
       <h4>Modelling</h4>
       <ul>
-        <li>Walk-forward train/test split</li>
+        <li>Train/test split</li>
         <li>Hyperparameter selection</li>
         <li>SARIMAX, RF, LightGBM fit</li>
       </ul>
@@ -390,7 +392,7 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
   </div>
 
   <!-- Seasonal -->
-  <div class="eda-panel active" id="eda-seasonal" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:1.5rem;">
+  <div class="eda-panel active" id="eda-seasonal">
     <div class="eda-text fi" style="grid-column:span 2;">
       <h4>Intraday &amp; Seasonal Patterns</h4>
       <p>Clear cyclical structure across multiple time scales, directly informing calendar feature selection.</p>
@@ -415,8 +417,8 @@ footer p{font-family:var(--mono);font-size:0.63rem;color:var(--ink4);letter-spac
     <div class="eda-text fi">
       <h4>Feature Correlations</h4>
       <p>Pairwise correlations reveal key price drivers and multicollinearity to address before modelling.</p>
-      <div class="finding"><p><strong>Gas (r=0.57):</strong> Strongest positive driver — marginal price setter in GB merit order.</p></div>
-      <div class="finding"><p><strong>Wind speed Humberside (r=−0.42):</strong> Offshore conditions signal price ahead of actual output.</p></div>
+      <div class="finding"><p><strong>Gas (r=0.57):</strong> Strongest positive driver - marginal price setter in GB merit order.</p></div>
+      <div class="finding"><p><strong>Wind speed Humberside (r=-0.42):</strong> Offshore conditions signal price ahead of actual output.</p></div>
       <div class="finding"><p><strong>Solar ≈ Solar radiation (r=0.93):</strong> Near-perfect collinearity → drop radiation, keep generation.</p></div>
     </div>
     <div class="eda-fig" style="grid-column:span 2;" onclick="lb('reports/figures/02b_correlation_matrix.png')">
@@ -619,9 +621,14 @@ function toggleLine(name){
 
 // EDA switch
 function showEda(id,e){
-  document.querySelectorAll('.eda-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.eda-panel').forEach(p=>{
+    p.classList.remove('active');
+    p.style.display='none';
+  });
   document.querySelectorAll('.eda-btn').forEach(b=>b.classList.remove('active'));
-  document.getElementById('eda-'+id).classList.add('active');
+  const panel = document.getElementById('eda-'+id);
+  panel.classList.add('active');
+  panel.style.display='grid';
   e.target.classList.add('active');
 }
 
@@ -644,6 +651,9 @@ const obs=new IntersectionObserver(entries=>{
 },{threshold:0.07,rootMargin:'0px 0px -25px 0px'});
 document.querySelectorAll('.fi').forEach(el=>obs.observe(el));
 
+// Set initial EDA panel display
+document.querySelectorAll('.eda-panel').forEach(p=>p.style.display='none');
+document.getElementById('eda-seasonal').style.display='grid';
 initForecast();
 </script>
 </body>
