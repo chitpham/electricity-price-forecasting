@@ -2,7 +2,7 @@
 
 > Forecasting GB day-ahead wholesale electricity prices using market generation data and weather reanalysis. Classical and machine learning models benchmarked on an out-of-sample 2025 test period.
 
-**[View Dashboard →]()**
+**[View Dashboard →](https://chitpham.github.io/electricity-price-forecasting/)**
 
 ---
 
